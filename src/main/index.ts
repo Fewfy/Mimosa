@@ -29,7 +29,10 @@ function createWindow(): void {
 }
 
 app.whenReady().then(() => {
-  Menu.setApplicationMenu(Menu.buildFromTemplate([{ role: 'appMenu' }, { role: 'editMenu' }, { role: 'windowMenu' }]))
+  const template: Electron.MenuItemConstructorOptions[] = process.platform === 'darwin'
+    ? [{ role: 'appMenu' }, { role: 'editMenu' }, { role: 'windowMenu' }]
+    : [{ label: 'File', submenu: [{ role: 'quit' }] }, { role: 'editMenu' }, { role: 'windowMenu' }]
+  Menu.setApplicationMenu(Menu.buildFromTemplate(template))
   registerIpc()
   createWindow()
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow() })

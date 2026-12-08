@@ -1,10 +1,10 @@
 # Mimosa
 
-**A focused macOS PDF reader for everyday work.**
+**A focused PDF reader for everyday work.**
 
 Mimosa helps you read work documents, mark useful passages, translate selected text, and ask questions about a passage without losing your place. It is designed for technical specifications, research papers, reports, manuals, and other PDF-based materials.
 
-> Early-stage macOS application.
+> Early-stage desktop application for macOS and Windows.
 
 ## Screenshot
 
@@ -20,7 +20,7 @@ Mimosa helps you read work documents, mark useful passages, translate selected t
 
 ## Privacy
 
-Reading, notes, and page restoration work locally without an AI service. Translation sends only the selected text after confirmation. Ask AI sends the selected passage, text context from the same page, your question, and earlier messages in that conversation—not the entire PDF. API keys are stored using Electron `safeStorage` on macOS; conversation data and reading settings stay in Mimosa's local app data.
+Reading, notes, and page restoration work locally without an AI service. Translation sends only the selected text after confirmation. Ask AI sends the selected passage, text context from the same page, your question, and earlier messages in that conversation—not the entire PDF. API keys are stored using Electron `safeStorage` on macOS and Windows; conversation data and reading settings stay in Mimosa's local app data.
 
 ## Limitations
 
@@ -29,13 +29,13 @@ Reading, notes, and page restoration work locally without an AI service. Transla
 - Reading position restores the page, not the exact scroll offset.
 - Translation and Ask AI require a compatible Chat Completions endpoint, a model, an API key, and network access. Provider-specific variants may not be compatible.
 - Ask AI does not stream responses.
-- macOS is the only supported desktop platform at this stage.
+- Linux is not supported at this stage.
 
 ## Getting started
 
 ### Requirements
 
-- macOS 12 or later.
+- macOS 12 or later, or Windows 10 or later.
 - Node.js 22.12 or later and npm for development.
 
 ### Run from source
@@ -55,15 +55,25 @@ npm run build       # Type-check and build the app
 npm run test:e2e    # Electron end-to-end tests
 ```
 
-The end-to-end suite launches application windows and can take focus on macOS. Run it only when desktop interaction is acceptable.
+The end-to-end suite launches application windows and can take focus on your desktop. Run it only when desktop interaction is acceptable.
 
-### Build a macOS package
+### Build packages
+
+macOS:
 
 ```sh
 npm run package:mac
 ```
 
 The `.dmg` is written to `release/`. Packages are currently unsigned; macOS may show a security warning when opening them. Distribution requires a trusted Developer ID certificate and notarization.
+
+Windows:
+
+```sh
+npm run package:win
+```
+
+The NSIS installer (`.exe`) is written to `release/`. Packages are currently unsigned; Windows may show a SmartScreen warning when opening them. Distribution requires a code signing certificate.
 
 ## Project status
 

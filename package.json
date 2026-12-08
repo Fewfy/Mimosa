@@ -2,7 +2,7 @@
   "name": "mimosa",
   "version": "0.1.0",
   "private": true,
-  "description": "A focused macOS PDF reader for everyday work.",
+  "description": "A focused PDF reader for everyday work.",
   "main": "dist-electron/main/index.js",
   "type": "commonjs",
   "scripts": {
@@ -13,7 +13,8 @@
     "test": "vitest",
     "test:e2e": "npm run build:electron && playwright test",
     "test:packaged": "playwright test --config=playwright.packaged.config.ts",
-    "package:mac": "npm run build && electron-builder --mac"
+    "package:mac": "npm run build && electron-builder --mac",
+    "package:win": "npm run build && electron-builder --win"
   },
   "build": {
     "directories": {
@@ -30,6 +31,12 @@
       "icon": "assets/mimosa.icns",
       "target": [
         "dmg"
+      ]
+    },
+    "win": {
+      "icon": "assets/mimosa-icon.png",
+      "target": [
+        "nsis"
       ]
     }
   },
