@@ -227,3 +227,49 @@ test('asks AI about a selection, restores the saved conversation, and deletes on
     await new Promise<void>((resolve, reject) => provider.close(error => error ? reject(error) : resolve()))
   }
 })
+
+test('does not send when Enter confirms an active input method composition', async ({ pdf, userData }) => {
+  let requests = 0
+  let dialogs = 0
+  const provider = createServer(async (request, response) => {
+    for await (const _chunk of request) {}
+    requests += 1
+    response.writeHead(200, { 'content-type': 'application/json' })
+    response.end(JSON.stringify({ choices: [{ message: { content: 'answer' } }] }))
+  })
+  await new Promise<void>(resolve => provider.listen(0, '127.0.0.1', resolve))
+  const address = provider.address()
+  if (!address || typeof address === 'string') throw new Error('Mock AI provider failed to bind')
+  const endpoint = `http://127.0.0.1:${address.port}/v1/`
+
+  try {
+    const { app, window } = await launch(userData)
+    window.on('dialog', dialog => {
+      dialogs += 1
+      void dialog.accept()
+    })
+    await window.evaluate((value) => window.mimosa.setTranslationSettings({ endpoint: value, model: 'ai-test-model' }, 'ai-test-key'), endpoint)
+    await openPdf(app, window, pdf)
+    await goToPage(window, 1)
+    await waitForTextStable(window, 1)
+    await selectText(window, 1, 0)
+    await window.getByRole('button', { name: 'Ask AI' }).click()
+
+    const panel = aiPanel(window)
+    const composer = panel.getByLabel('Question about this passage')
+    await composer.fill('What does this mean?')
+    await composer.evaluate(element => {
+      element.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, isComposing: true }))
+    })
+    expect(dialogs).toBe(0)
+    await expect(composer).toHaveValue('What does this mean?')
+    await expect(panel.locator('.ai-message')).toHaveCount(0)
+
+    await composer.press('Enter')
+    await expect.poll(() => requests).toBe(1)
+    await expect(panel.locator('.ai-message.user')).toHaveCount(1)
+    await closeApp(app)
+  } finally {
+    await new Promise<void>((resolve, reject) => provider.close(error => error ? reject(error) : resolve()))
+  }
+})

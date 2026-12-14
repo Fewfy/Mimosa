@@ -32,7 +32,7 @@ export function AiPanel({
   }, [messages.length, busy])
 
   function handleComposerKeyDown(event: React.KeyboardEvent<HTMLTextAreaElement>) {
-    if (event.key !== 'Enter' || event.shiftKey) return
+    if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing) return
     event.preventDefault()
     if (question.trim() && !busy) onSend()
   }
