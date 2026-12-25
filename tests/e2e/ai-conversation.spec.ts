@@ -126,17 +126,23 @@ async function storedAnnotations(userData: string): Promise<StoredAnnotation[]> 
 
 test('asks AI about a selection, restores the saved conversation, and deletes only the conversation', async ({ pdf, userData }) => {
   test.setTimeout(120_000)
+  const question = 'What does **this passage** mean for $E = mc^2$?'
   const answer = [
     '## Passage explained',
     'It is the effort of holding several details in mind at once.',
     '**Important** and *useful* with `context`.',
+    'Inline math $E = mc^2$ and \\(\\alpha + \\beta\\).',
+    '\\[\n\\sum_{k=1}^{n} (a_k + b_k + c_k + d_k + e_k + f_k + g_k + h_k + i_k + j_k) = \\frac{x_1 + x_2 + x_3 + x_4 + x_5 + x_6 + x_7 + x_8}{y_1 + y_2 + y_3 + y_4}\n\\]',
+    '$$\\int_0^1 x^2\\,dx = \\frac{1}{3}$$',
+    'Malformed $\\frac{1}{2$ fallback.',
     '- First detail\n- Second detail',
     '1. Read\n2. Reflect',
     '> Keep the context in mind.',
-    '```text\n' + 'long-code-'.repeat(60) + '\n```',
+    '```text\n' + 'long-code-'.repeat(60) + ' $not_math$ \\(not_math\\)\n```',
     '| Concept | Meaning |\n| --- | --- |\n| Memory | ' + 'wideTable'.repeat(40) + ' |',
     '[Reference](https://example.com/reference)',
     '[Unsafe](javascript:alert%281%29) [Local](file:///tmp/example) [Insecure](http://example.com)',
+    'Untrusted KaTeX $\\href{javascript:alert(1)}{click}$ and $\\includegraphics{https://example.com/katex.png}$.',
     '<script>window.markdownExecuted = true</script>',
     '<img src="invalid" onerror="window.markdownExecuted = true">',
     '![Remote image](https://example.com/image.png)'
@@ -167,18 +173,22 @@ test('asks AI about a selection, restores the saved conversation, and deletes on
     const panel = aiPanel(first.window)
     await expect(panel).toBeVisible()
     await expect(panel.locator('.ai-quote')).toContainText('MIMOSA PAGE 2')
-    await panel.getByLabel('Question about this passage').fill('What does **this passage** mean?')
+    await panel.getByLabel('Question about this passage').fill(question)
     await panel.getByRole('button', { name: 'Send' }).click()
     await expect(panel).toContainText('It is the effort of holding several details in mind at once.')
     const assistant = panel.locator('.ai-message.assistant')
     await expect(assistant.getByRole('heading', { name: 'Passage explained', level: 2 })).toBeVisible()
     await expect(assistant.locator('strong')).toHaveText('Important')
     await expect(assistant.locator('em')).toHaveText('useful')
+    await expect(assistant.locator('.katex-display')).toHaveCount(2)
+    expect(await assistant.locator('.katex').count()).toBeGreaterThanOrEqual(4)
+    await expect(assistant.locator('.katex-error')).toHaveCount(1)
     await expect(assistant.locator('ul li')).toHaveCount(2)
     await expect(assistant.locator('ol li')).toHaveCount(2)
     await expect(assistant.locator('blockquote')).toContainText('Keep the context')
     await expect(assistant.locator('p code')).toHaveText('context')
     await expect(assistant.locator('pre code')).toContainText('long-code-')
+    await expect(assistant.locator('pre code')).toContainText('$not_math$ \\(not_math\\)')
     await expect(assistant.locator('table th')).toHaveText(['Concept', 'Meaning'])
     await expect(assistant.locator('a')).toHaveCount(1)
     await expect(assistant.getByRole('link', { name: 'Reference' })).toHaveAttribute('href', 'https://example.com/reference')
@@ -186,21 +196,23 @@ test('asks AI about a selection, restores the saved conversation, and deletes on
     await expect(assistant.locator('a')).toHaveAttribute('rel', 'noopener noreferrer')
     await expect(assistant.locator('script, img, iframe')).toHaveCount(0)
     expect(await first.window.evaluate(() => 'markdownExecuted' in window)).toBe(false)
-    await expect(panel.locator('.ai-message.user p')).toHaveText('What does **this passage** mean?')
+    await expect(panel.locator('.ai-message.user p')).toHaveText(question)
     await expect(panel.locator('.ai-message.user strong')).toHaveCount(0)
+    await expect(panel.locator('.ai-message.user .katex')).toHaveCount(0)
     await panel.getByRole('separator', { name: 'Resize AI panel' }).press('Home')
     expect(await panel.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true)
     expect(await panel.locator('.ai-messages').evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true)
     for (const selector of ['pre', 'table']) {
       expect(await assistant.locator(selector).evaluate(node => node.scrollWidth > node.clientWidth)).toBe(true)
     }
+    expect(await assistant.locator('.katex-display').first().evaluate(node => node.scrollWidth > node.clientWidth)).toBe(true)
     await expect(first.window.locator('[data-page="2"] .underline-mark')).toHaveCount(1)
     await expect.poll(async () => (await storedAnnotations(userData))[0]?.conversation?.messages.length).toBe(2)
 
     expect(lastBody?.model).toBe('ai-test-model')
     expect(lastBody?.messages?.[0]?.content).toContain('<PAGE_CONTEXT page="2">')
     expect(lastBody?.messages?.[0]?.content).toContain('Shared underline phrase on every page.')
-    expect(lastBody?.messages?.at(-1)).toEqual({ role: 'user', content: 'What does **this passage** mean?' })
+    expect(lastBody?.messages?.at(-1)).toEqual({ role: 'user', content: question })
     await closeApp(first.app)
 
     const second = await launch(userData)
@@ -213,10 +225,11 @@ test('asks AI about a selection, restores the saved conversation, and deletes on
     await dialog.getByRole('button', { name: 'Ask AI' }).click()
 
     const restored = aiPanel(second.window)
-    await expect(restored).toContainText('What does **this passage** mean?')
+    await expect(restored).toContainText(question)
     await expect(restored).toContainText('It is the effort of holding several details in mind at once.')
     await expect(restored.getByRole('heading', { name: 'Passage explained', level: 2 })).toBeVisible()
     await expect(restored.locator('.ai-message.assistant strong')).toHaveText('Important')
+    await expect(restored.locator('.ai-message.assistant .katex-display')).toHaveCount(2)
     await restored.getByRole('button', { name: 'Delete conversation' }).click()
     await expect(second.window.getByRole('status')).toContainText('Conversation deleted.')
     await expect(restored.locator('.ai-message')).toHaveCount(0)

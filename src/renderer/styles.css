@@ -46,6 +46,12 @@ button.outline-label[aria-current="page"]{background:#eaf1e8;color:#28513b;font-
 .ai-markdown th,.ai-markdown td{padding:5px 8px;border:1px solid #e2e7dc;text-align:left}
 .ai-markdown th{background:#f6f8f3;font-weight:600}
 .ai-markdown hr{margin:10px 0;border:0;border-top:1px solid #e2e7dc}
+.ai-markdown .katex{font-size:1.14em;overflow-wrap:normal}
+.ai-markdown .katex-display{max-width:100%;overflow-x:auto;overflow-y:hidden;margin:8px 0;padding:4px 0;overflow-wrap:normal}
+.ai-markdown>.katex-display:first-child{margin-top:0}
+.ai-markdown>.katex-display:last-child{margin-bottom:0}
+.ai-markdown .katex-display>.katex{font-size:1.18em}
+.ai-markdown .katex-error{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.95em;overflow-wrap:anywhere}
 .ai-message.user{align-self:flex-end;background:#eaf1e8;border:1px solid #dce7d9}
 .ai-message.assistant{align-self:flex-start;background:#fff;border:1px solid #e7eae3}
 .ai-role{font-size:8px;font-weight:700;letter-spacing:.9px;text-transform:uppercase;color:#869180}

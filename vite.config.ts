@@ -17,6 +17,6 @@ export default defineConfig({
     { src: '../../node_modules/pdfjs-dist/standard_fonts/*', dest: 'standard_fonts', rename: { stripBase: true } }
   ] })],
   base: './',
-  build: { outDir: '../../dist', emptyOutDir: true },
+  build: { outDir: '../../dist', emptyOutDir: true, assetsInlineLimit: 0 },
   server: { strictPort: true }
 })
